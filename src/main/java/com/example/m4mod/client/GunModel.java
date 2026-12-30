@@ -1,5 +1,6 @@
 package com.example.m4mod.client;
 
+import com.example.m4mod.GunType;
 import com.example.m4mod.M4Mod;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -15,7 +16,8 @@ import org.joml.Matrix4f;
 public class GunModel {
     private static final ResourceLocation TEX = new ResourceLocation(M4Mod.ID, "textures/gun/metal.png");
     private static final int BLACK = 0x2B2D30, DARK = 0x3A3D41, STEEL = 0x6A6F76, POLY = 0x232427,
-            TAN = 0x8A7A5C, BRASS = 0xD9A441;
+            TAN = 0x8A7A5C, BRASS = 0xD9A441,
+            WOOD = 0x8B4A22, WOOD_D = 0x6A3418, OLIVE = 0x55603A, GLASS = 0x2A4A66;
 
     private final PoseStack ps;
     private final VertexConsumer vc;
@@ -32,11 +34,130 @@ public class GunModel {
      * @param charge 0..1 оттянута рукоятка взведения
      * @param magY   смещение магазина вниз в пикселях
      */
-    public static void render(PoseStack ps, MultiBufferSource buf, int light, float bolt, float charge, float magY) {
+    public static void render(GunType type, PoseStack ps, MultiBufferSource buf, int light, float bolt, float charge, float magY) {
         GunModel m = new GunModel(ps, buf.getBuffer(RenderType.entityCutoutNoCull(TEX)), light);
-        m.body(bolt, charge);
-        m.magazine(magY);
-        m.sight(buf);
+        switch (type) {
+            case M4A1 -> { m.body(bolt, charge); m.magazine(magY); m.sight(buf); }
+            case AK47 -> m.ak(bolt, charge, magY);
+            case MP5 -> m.mp5(bolt, charge, magY);
+            case AWP -> m.awp(charge, magY);
+            case SVD -> m.svd(bolt, charge, magY);
+        }
+    }
+
+    /** Ствольная коробка, спуск и пистолетная рукоятка - общие для новых моделей. */
+    private void base(int metal, int grip, float bolt, float charge) {
+        box(-1.2f, -0.6f, -6, 1.2f, 1.9f, 4, metal);
+        box(1.2f, 0.6f, -3.6f, 1.25f, 1.6f, -0.4f, 0x101011);
+        box(1.22f, 0.75f, -3.4f + bolt * 1.6f, 1.34f, 1.45f, -1.6f + bolt * 1.6f, STEEL);
+        float c = charge * 2.4f;
+        box(1.2f, 1.0f, -1.4f + c, 2.3f, 1.4f, -0.8f + c, STEEL);
+        box(-0.2f, -1.7f, -0.6f, 0.2f, -0.6f, -0.2f, STEEL);
+        box(-0.35f, -2.2f, -1.8f, 0.35f, -1.9f, 0.9f, BLACK);
+        box(-0.35f, -1.9f, -1.8f, 0.35f, -0.6f, -1.5f, BLACK);
+        ps.pushPose();
+        ps.translate(0, -0.5f / 16, 1.6f / 16);
+        ps.mulPose(Axis.XP.rotationDegrees(-18));
+        box(-0.9f, -5.2f, -0.8f, 0.9f, 0, 1.2f, grip);
+        box(-1.0f, -5.5f, -0.9f, 1.0f, -5.2f, 1.3f, BLACK);
+        ps.popPose();
+    }
+
+    private void mag(float z, float drop, int segments, float curve, float length, int color) {
+        ps.pushPose();
+        ps.translate(0, -(0.4f + drop) / 16, z / 16);
+        for (int i = 0; i < segments; i++) {
+            box(-0.9f, -length, -1.3f, 0.9f, 0, 1.3f, color);
+            box(-0.95f, -length * .8f, -0.2f, 0.95f, -length * .2f, 0.2f, BLACK);
+            ps.translate(0, -(length - .15f) / 16, 0);
+            ps.mulPose(Axis.XP.rotationDegrees(curve));
+        }
+        box(-1.0f, -0.4f, -1.45f, 1.0f, 0.1f, 1.45f, BLACK);
+        ps.popPose();
+    }
+
+    private void ironSights(float y, float front, int color) {
+        box(-0.6f, 1.9f, -1.4f, 0.6f, y - 1, -0.4f, color);      // целик с прорезью
+        box(-0.6f, y - 1, -1.2f, -0.18f, y, -0.8f, BLACK);
+        box(0.18f, y - 1, -1.2f, 0.6f, y, -0.8f, BLACK);
+        box(-0.5f, 1.2f, front - .5f, 0.5f, y - 1.6f, front + .5f, color);
+        box(-0.08f, y - 1.6f, front - .1f, 0.08f, y, front + .1f, DARK);
+        box(-0.65f, y - 1.6f, front - .2f, -0.45f, y + .2f, front + .2f, BLACK);
+        box(0.45f, y - 1.6f, front - .2f, 0.65f, y + .2f, front + .2f, BLACK);
+    }
+
+    private void ak(float bolt, float charge, float drop) {
+        base(BLACK, WOOD_D, bolt, charge);
+        box(-0.9f, 1.9f, -5.6f, 0.9f, 2.4f, 3.6f, DARK);          // крышка коробки
+        for (float z = -4; z < 3; z += 1.6f) box(-0.95f, 2.4f, z, 0.95f, 2.55f, z + .4f, BLACK);
+        box(-1.35f, -0.5f, -13, 1.35f, 1.3f, -6, WOOD);           // цевьё
+        box(-1.0f, 1.3f, -12.6f, 1.0f, 2.7f, -6.4f, WOOD_D);      // накладка газовой трубки
+        box(-1.45f, -0.6f, -13.5f, 1.45f, 2.0f, -13, STEEL);
+        box(-0.4f, 0.4f, -21.5f, 0.4f, 1.2f, -13, STEEL);
+        box(-0.35f, 1.6f, -16.5f, 0.35f, 2.3f, -13, DARK);
+        box(-0.6f, 0.2f, -23, 0.6f, 1.4f, -21.5f, BLACK);
+        box(-0.9f, -0.5f, 4, 0.9f, 1.6f, 7, WOOD);                // приклад
+        box(-0.95f, -1.4f, 7, 0.95f, 1.4f, 10, WOOD);
+        box(-1.0f, -2.4f, 10, 1.0f, 1.3f, 12, WOOD);
+        box(-1.05f, -2.5f, 12, 1.05f, 1.4f, 12.5f, STEEL);
+        ironSights(3.9f, -17, BLACK);
+        mag(-3.8f, drop, 4, 11, 1.9f, 0x7A3F1C);
+    }
+
+    private void mp5(float bolt, float charge, float drop) {
+        base(BLACK, POLY, bolt, charge);
+        box(-0.8f, 1.9f, -6, 0.8f, 2.4f, 3.4f, DARK);
+        box(-1.4f, -0.7f, -12, 1.4f, 1.6f, -6, POLY);
+        for (float z = -11; z < -7; z += 1.2f) box(-1.45f, 0, z, 1.45f, 1.0f, z + .5f, BLACK);
+        box(-0.55f, 1.9f, -13, 0.55f, 2.8f, -6, BLACK);
+        box(-0.4f, 0.2f, -16, 0.4f, 1.0f, -12, STEEL);
+        box(-0.55f, 0.05f, -16, 0.55f, 1.15f, -15, BLACK);
+        box(-0.8f, 1.1f, 4, -0.5f, 1.5f, 10, STEEL);              // телескопический приклад
+        box(0.5f, 1.1f, 4, 0.8f, 1.5f, 10, STEEL);
+        box(-1.0f, -1.8f, 10, 1.0f, 1.8f, 11, BLACK);
+        ironSights(4.2f, -12, BLACK);
+        mag(-3.5f, drop, 4, 7, 1.7f, DARK);
+    }
+
+    private void scope(int color) {
+        box(-0.4f, 1.9f, -3.6f, 0.4f, 3.7f, -2.8f, BLACK);
+        box(-0.4f, 1.9f, 1.2f, 0.4f, 3.7f, 2.0f, BLACK);
+        box(-0.85f, 3.75f, -6, 0.85f, 5.45f, 4, color);
+        box(-1.3f, 3.3f, -9, 1.3f, 5.9f, -6, color);
+        box(-1.1f, 3.5f, 4, 1.1f, 5.7f, 6, color);
+        box(-1.0f, 3.6f, -9.05f, 1.0f, 5.6f, -9, GLASS);
+        box(-0.85f, 3.75f, 6, 0.85f, 5.45f, 6.05f, GLASS);
+        box(-0.4f, 5.45f, -1.4f, 0.4f, 6.2f, -0.4f, BLACK);       // барабанчики
+        box(0.85f, 4.2f, -1.4f, 1.6f, 5.0f, -0.4f, BLACK);
+    }
+
+    private void awp(float charge, float drop) {
+        base(OLIVE, OLIVE, 0, charge);
+        box(-1.5f, -1.0f, -15, 1.5f, 1.0f, -6, OLIVE);
+        box(-0.55f, 0.7f, -28, 0.55f, 1.8f, -6, DARK);
+        box(-0.9f, 0.4f, -30, 0.9f, 2.1f, -28, BLACK);
+        box(-1.6f, -1.3f, -15.5f, -1.0f, -0.7f, -8, BLACK);       // сложенные сошки
+        box(1.0f, -1.3f, -15.5f, 1.6f, -0.7f, -8, BLACK);
+        box(-1.1f, -1.0f, 4, 1.1f, 1.8f, 8, OLIVE);
+        box(-1.1f, -3.0f, 8, 1.1f, 2.0f, 12, OLIVE);
+        box(-0.9f, 2.0f, 6, 0.9f, 2.7f, 10, BLACK);
+        box(-1.2f, -3.1f, 12, 1.2f, 2.1f, 12.7f, BLACK);
+        scope(BLACK);
+        mag(-3.3f, drop, 2, 0, 1.4f, DARK);
+    }
+
+    private void svd(float bolt, float charge, float drop) {
+        base(BLACK, WOOD_D, bolt, charge);
+        box(-1.3f, -0.4f, -15, 1.3f, 2.0f, -6, WOOD);
+        for (float z = -13.5f; z < -7; z += 1.5f) box(-1.35f, 0.9f, z, 1.35f, 1.5f, z + .8f, 0x151515);
+        box(-0.4f, 0.5f, -28, 0.4f, 1.3f, -15, STEEL);
+        box(-0.5f, 1.3f, -18, 0.5f, 2.9f, -17, BLACK);
+        box(-0.6f, 0.3f, -30, 0.6f, 1.5f, -28, BLACK);
+        box(-0.8f, 0.6f, 4, 0.8f, 1.7f, 11, WOOD);                // скелетный приклад
+        box(-0.8f, -3.0f, 8, 0.8f, -2.0f, 11, WOOD);
+        box(-0.85f, -3.0f, 11, 0.85f, 1.8f, 12.3f, WOOD_D);
+        scope(DARK);
+        mag(-3.5f, drop, 3, 8, 1.4f, BLACK);
     }
 
     private void body(float bolt, float charge) {

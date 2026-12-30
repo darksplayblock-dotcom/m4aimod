@@ -17,27 +17,27 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 public class Shooting {
-    private static final double RANGE = 96;
-    private static final float DAMAGE = 6f;
 
     static void shoot(ServerPlayer p, boolean aiming) {
         ItemStack gun = p.getMainHandItem();
-        if (!(gun.getItem() instanceof M4A1Item) || M4A1Item.reload(gun) > 0) return;
+        if (!(gun.getItem() instanceof M4A1Item item) || M4A1Item.reload(gun) > 0) return;
         ServerLevel level = (ServerLevel) p.level();
         int ammo = M4A1Item.ammo(gun);
         if (ammo <= 0) return;
         long now = level.getGameTime();
-        if (gun.getOrCreateTag().getLong("last") == now) return;  // не больше 1 выстрела за тик
+        GunType type = item.type;
+        // защита от слишком частой стрельбы (с запасом на лаг сети)
+        if (Math.abs(now - gun.getOrCreateTag().getLong("last")) < Math.max(1, type.cooldown - 2)) return;
         gun.getOrCreateTag().putLong("last", now);
         gun.getOrCreateTag().putInt("ammo", ammo - 1);
 
-        double spread = aiming ? 0.004 : 0.03;
+        double spread = aiming ? type.aimSpread : type.hipSpread;
         Vec3 look = p.getLookAngle();
         Vec3 dir = look.add(p.getRandom().nextGaussian() * spread,
                 p.getRandom().nextGaussian() * spread,
                 p.getRandom().nextGaussian() * spread).normalize();
         Vec3 start = p.getEyePosition();
-        Vec3 end = start.add(dir.scale(RANGE));
+        Vec3 end = start.add(dir.scale(type.scope ? 200 : 96));
 
         BlockHitResult block = level.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         if (block.getType() != HitResult.Type.MISS) end = block.getLocation();
@@ -49,7 +49,7 @@ public class Shooting {
             end = hit.getLocation();
             Entity target = hit.getEntity();
             target.invulnerableTime = 0;
-            target.hurt(level.damageSources().playerAttack(p), DAMAGE);
+            target.hurt(level.damageSources().playerAttack(p), type.damage);
             level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, end.x, end.y, end.z, 3, 0.1, 0.1, 0.1, 0.1);
         } else if (block.getType() != HitResult.Type.MISS) {
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(block.getBlockPos())),
@@ -65,6 +65,6 @@ public class Shooting {
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, v.x, v.y - 0.1, v.z, 1, 0, 0, 0, 0);
         }
         level.playSound(null, p.getX(), p.getY(), p.getZ(), M4Mod.SHOT.get(), SoundSource.PLAYERS,
-                3f, 0.95f + p.getRandom().nextFloat() * 0.1f);
+                type.scope ? 5f : 3f, type.pitch * (0.95f + p.getRandom().nextFloat() * 0.1f));
     }
 }

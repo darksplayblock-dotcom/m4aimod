@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "pattern": [" S ", "III", "WWB"], "key": {"B": {"item": "minecraft:iron_block"}, "W": {"item": "minecraft:oak_planks"}, "I": {"item": "minecraft:iron_ingot"}, "S": {"item": "minecraft:spyglass"}}, "result": {"item": "m4mod:svd", "count": 1}}

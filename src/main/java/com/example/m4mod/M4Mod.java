@@ -14,6 +14,9 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Mod(M4Mod.ID)
 public class M4Mod {
     public static final String ID = "m4mod";
@@ -22,8 +25,15 @@ public class M4Mod {
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, ID);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
 
-    public static final RegistryObject<Item> M4A1 = ITEMS.register("m4a1", () -> new M4A1Item(new Item.Properties().stacksTo(1)));
+    public static final List<RegistryObject<Item>> GUNS = new ArrayList<>();
+    static {
+        for (GunType t : GunType.values())
+            GUNS.add(ITEMS.register(t.id, () -> new M4A1Item(t, new Item.Properties().stacksTo(1))));
+    }
     public static final RegistryObject<Item> AMMO = ITEMS.register("ammo_556", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> AMMO_762 = ITEMS.register("ammo_762", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> AMMO_9 = ITEMS.register("ammo_9mm", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> AMMO_338 = ITEMS.register("ammo_338", () -> new Item(new Item.Properties()));
 
     public static final RegistryObject<SoundEvent> SHOT = sound("shot");
     public static final RegistryObject<SoundEvent> EMPTY = sound("empty");
@@ -34,10 +44,13 @@ public class M4Mod {
     static {
         TABS.register("main", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.m4mod"))
-                .icon(() -> new ItemStack(M4A1.get()))
+                .icon(() -> new ItemStack(GUNS.get(0).get()))
                 .displayItems((params, out) -> {
-                    out.accept(M4A1.get());
+                    GUNS.forEach(g -> out.accept(g.get()));
                     out.accept(AMMO.get());
+                    out.accept(AMMO_762.get());
+                    out.accept(AMMO_9.get());
+                    out.accept(AMMO_338.get());
                 }).build());
     }
 

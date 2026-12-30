@@ -1,5 +1,6 @@
 package com.example.m4mod.client;
 
+import com.example.m4mod.GunType;
 import com.example.m4mod.M4A1Item;
 import com.example.m4mod.M4Mod;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -36,15 +37,21 @@ public class FirstPerson {
         if (e.getHand() != InteractionHand.MAIN_HAND) return;
 
         ItemStack gun = player.getMainHandItem();
+        GunType type = ((M4A1Item) gun.getItem()).type;
+        if (type.scope && GunState.aim > .85f) return;   // смотрим в оптику
         float pt = e.getPartialTick();
         float aim = Mth.lerp(pt, GunState.aimO, GunState.aim);
         float run = Mth.lerp(pt, GunState.sprintO, GunState.sprint);
         float kick = Mth.lerp(pt, GunState.recoilO, GunState.recoil);
         int left = M4A1Item.reload(gun);
-        float r = left > 0 ? Mth.clamp((M4A1Item.RELOAD_TICKS - left + pt) / M4A1Item.RELOAD_TICKS, 0, 1) : 0;
+        float r = left > 0 ? Mth.clamp((type.reloadTicks - left + pt) / type.reloadTicks, 0, 1) : 0;
         float tilt = step(r, 0, .15f) - step(r, .85f, 1);
         float magOut = step(r, .14f, .34f) - step(r, .44f, .58f);
         float charge = step(r, .74f, .80f) - step(r, .82f, .86f);
+        if (GunState.cycle > 0 && r == 0) {   // передёргивание затвора AWP
+            float c = 1 - (GunState.cycle - pt) / GunState.CYCLE_TICKS;
+            charge = step(c, .25f, .5f) - step(c, .65f, .9f);
+        }
         float insp = 0, turn = 0;
         if (GunState.inspect > 0) {
             float i = 1 - (GunState.inspect - pt) / GunState.INSPECT_TICKS;
@@ -59,7 +66,7 @@ public class FirstPerson {
         ps.pushPose();
         // позиция: от бедра -> в прицеле (точка коллиматора y=4.4px * 0.5 / 16 = 0.1375)
         ps.translate(Mth.lerp(aim, .32f, 0),
-                Mth.lerp(aim, -.30f, -.1375f) + idle - e.getEquipProgress() * .7f,
+                Mth.lerp(aim, -.30f, -type.sight / 32f) + idle - e.getEquipProgress() * .7f,
                 Mth.lerp(aim, -.68f, -.50f) + kick * .08f);
         ps.mulPose(Axis.XP.rotationDegrees(kick * Mth.lerp(aim, 5, 1.2f)));
         // бег
@@ -78,7 +85,7 @@ public class FirstPerson {
         ps.scale(.5f, .5f, .5f);
         float bolt = GunState.boltTicks > 0 ? 1 - pt * .8f : 0;
         if (gun.hasTag() && gun.getTag().getInt("ammo") == 0 && r == 0) bolt = 1;  // затворная задержка
-        GunModel.render(ps, buf, light, Math.max(bolt, charge), charge, magOut * 14);
+        GunModel.render(type, ps, buf, light, Math.max(bolt, charge), charge, magOut * 14);
 
         // руки
         PlayerRenderer pr = (PlayerRenderer) Minecraft.getInstance().getEntityRenderDispatcher()
@@ -86,16 +93,17 @@ public class FirstPerson {
         arm(ps, buf, light, player, pr, true, new Vector3f(.6f, -3.2f, 1.8f), new Vector3f(-.3f, .4f, -.85f));
         float toMag = step(r, .05f, .14f) - step(r, .60f, .70f);
         float toCharge = step(r, .66f, .74f) - step(r, .86f, .94f);
-        Vector3f lh = new Vector3f(-.4f, -3.2f, -11.3f)
-                .lerp(new Vector3f(-.5f, -6 - magOut * 14, -3.5f), toMag)
+        Vector3f lh = new Vector3f(-.4f, -2.4f, type.hand)
+                .lerp(new Vector3f(-.5f, -6 - magOut * 14, type.magZ), toMag)
                 .lerp(new Vector3f(-1.2f, 2.2f, 5 + charge * 2.4f), toCharge);
         arm(ps, buf, light, player, pr, false, lh, new Vector3f(.55f, .4f, -.7f));
 
-        if (GunState.flash > 0) flash(ps, buf);
+        if (GunState.flash > 0) flash(ps, buf, type.muzzle);
         ps.popPose();
 
         // гильзы
         for (int[] s : GunState.shells) {
+            if (s[0] < 0) continue;
             float t = (s[0] + pt) / 20f;
             ps.pushPose();
             ps.translate(Mth.lerp(aim, .34f, .04f) + t * (1.4f + s[1] * .05f),
@@ -121,10 +129,10 @@ public class FirstPerson {
         ps.popPose();
     }
 
-    private static void flash(PoseStack ps, MultiBufferSource buf) {
+    private static void flash(PoseStack ps, MultiBufferSource buf, float muzzle) {
         VertexConsumer v = buf.getBuffer(RenderType.lightning());
         ps.pushPose();
-        ps.translate(0, 1.2f / 16, -23.2f / 16);
+        ps.translate(0, 1.2f / 16, (muzzle - .2f) / 16);
         ps.mulPose(Axis.ZP.rotationDegrees(GunState.flashRoll));
         for (int i = 0; i < 4; i++) {   // звезда из лучей
             GunModel.quad(v, ps.last().pose(), -.35f, -3.6f, .35f, 3.6f, -.1f * i, 255, 150, 30, 170);

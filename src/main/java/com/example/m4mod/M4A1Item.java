@@ -21,19 +21,21 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public class M4A1Item extends Item {
-    public static final int MAG = 30;
-    public static final int RELOAD_TICKS = 50;
+    public final GunType type;
 
-    public M4A1Item(Properties p) { super(p); }
+    public M4A1Item(GunType type, Properties p) {
+        super(p);
+        this.type = type;
+    }
 
     public static int ammo(ItemStack s) { return s.getOrCreateTag().getInt("ammo"); }
     public static int reload(ItemStack s) { return s.hasTag() ? s.getTag().getInt("reload") : 0; }
 
     public static void startReload(ServerPlayer player) {
         ItemStack gun = player.getMainHandItem();
-        if (!(gun.getItem() instanceof M4A1Item) || reload(gun) > 0 || ammo(gun) >= MAG) return;
-        if (!player.getAbilities().instabuild && player.getInventory().countItem(M4Mod.AMMO.get()) == 0) return;
-        gun.getOrCreateTag().putInt("reload", RELOAD_TICKS);
+        if (!(gun.getItem() instanceof M4A1Item item) || reload(gun) > 0 || ammo(gun) >= item.type.mag) return;
+        if (!player.getAbilities().instabuild && player.getInventory().countItem(item.type.ammo.get()) == 0) return;
+        gun.getOrCreateTag().putInt("reload", item.type.reloadTicks);
     }
 
     @Override
@@ -45,10 +47,11 @@ public class M4A1Item extends Item {
             stack.getOrCreateTag().putInt("reload", 0);
             return;
         }
-        int done = RELOAD_TICKS - t;
-        if (done == 8) play(player, M4Mod.MAG_OUT.get());
-        if (done == 28) play(player, M4Mod.MAG_IN.get());
-        if (done == 39) play(player, M4Mod.CHARGE.get());
+        int total = type.reloadTicks;
+        int done = total - t;
+        if (done == total * 16 / 100) play(player, M4Mod.MAG_OUT.get());
+        if (done == total * 56 / 100) play(player, M4Mod.MAG_IN.get());
+        if (done == total * 78 / 100) play(player, M4Mod.CHARGE.get());
         stack.getOrCreateTag().putInt("reload", t - 1);
         if (t == 1) fill(player, stack);
     }
@@ -57,17 +60,17 @@ public class M4A1Item extends Item {
         ((ServerLevel) p.level()).playSound(null, p.getX(), p.getY(), p.getZ(), s, SoundSource.PLAYERS, 1f, 1f);
     }
 
-    private static void fill(ServerPlayer player, ItemStack gun) {
-        int need = MAG - ammo(gun);
+    private void fill(ServerPlayer player, ItemStack gun) {
+        int need = type.mag - ammo(gun);
         if (player.getAbilities().instabuild) {
-            gun.getOrCreateTag().putInt("ammo", MAG);
+            gun.getOrCreateTag().putInt("ammo", type.mag);
             return;
         }
         int taken = 0;
         var inv = player.getInventory();
         for (int i = 0; i < inv.getContainerSize() && taken < need; i++) {
             ItemStack s = inv.getItem(i);
-            if (s.is(M4Mod.AMMO.get())) {
+            if (s.is(type.ammo.get())) {
                 int n = Math.min(need - taken, s.getCount());
                 s.shrink(n);
                 taken += n;
@@ -87,7 +90,7 @@ public class M4A1Item extends Item {
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> tip, TooltipFlag flag) {
         int a = stack.hasTag() ? stack.getTag().getInt("ammo") : 0;
-        tip.add(Component.translatable("tooltip.m4mod.ammo", a, MAG));
+        tip.add(Component.translatable("tooltip.m4mod.ammo", a, type.mag));
         tip.add(Component.translatable("tooltip.m4mod.keys"));
     }
 

@@ -1,5 +1,7 @@
 package com.example.m4mod.client;
 
+import com.example.m4mod.GunType;
+import com.example.m4mod.M4A1Item;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
@@ -18,10 +20,11 @@ public class GunItemRenderer extends BlockEntityWithoutLevelRenderer {
                              int light, int overlay) {
         ps.pushPose();
         ps.translate(0.5, 0.5, 0.5);
-        float scale = ctx == ItemDisplayContext.GUI ? 0.44f : 0.65f;
+        GunType type = ((M4A1Item) stack.getItem()).type;
+        float scale = ctx == ItemDisplayContext.GUI ? Math.min(.55f, 15.4f / (12 - type.muzzle)) : 0.65f;
         ps.scale(scale, scale, scale);
-        if (ctx == ItemDisplayContext.GUI) ps.translate(0, 0, 5.5f / 16);  // центрируем по длине
-        GunModel.render(ps, buf, light, 0, 0, 0);
+        if (ctx == ItemDisplayContext.GUI) ps.translate(0, 0, -(type.muzzle + 12) / 2 / 16);  // центрируем по длине
+        GunModel.render(type, ps, buf, light, 0, 0, 0);
         ps.popPose();
     }
 }
