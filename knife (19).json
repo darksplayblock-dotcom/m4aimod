@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "pattern": ["I", "M"], "key": {"I": {"item": "minecraft:iron_ingot"}, "M": {"item": "minecraft:stick"}}, "result": {"item": "m4mod:knife"}}

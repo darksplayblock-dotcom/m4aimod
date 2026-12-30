@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "pattern": [" S ", "III", "IIB"], "key": {"B": {"item": "minecraft:iron_block"}, "I": {"item": "minecraft:iron_ingot"}, "S": {"item": "minecraft:spyglass"}}, "result": {"item": "m4mod:awp", "count": 1}}
