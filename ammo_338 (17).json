@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "pattern": ["G", "C", "G"], "key": {"C": {"item": "minecraft:copper_ingot"}, "G": {"item": "minecraft:gunpowder"}}, "result": {"item": "m4mod:ammo_338", "count": 8}}
