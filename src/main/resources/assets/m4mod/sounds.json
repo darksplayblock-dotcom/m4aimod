@@ -1,0 +1,27 @@
+{
+  "shot": {
+    "sounds": [
+      "m4mod:shot"
+    ]
+  },
+  "empty": {
+    "sounds": [
+      "m4mod:empty"
+    ]
+  },
+  "mag_out": {
+    "sounds": [
+      "m4mod:mag_out"
+    ]
+  },
+  "mag_in": {
+    "sounds": [
+      "m4mod:mag_in"
+    ]
+  },
+  "charge": {
+    "sounds": [
+      "m4mod:charge"
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "item.m4mod.m4a1": "M4A1",
+  "item.m4mod.ammo_556": "5.56×45 Round",
+  "itemGroup.m4mod": "M4A1 Weapons",
+  "tooltip.m4mod.ammo": "Ammo: %s / %s",
+  "tooltip.m4mod.keys": "LMB fire, RMB aim, R reload, V mode, H inspect",
+  "key.m4mod.reload": "Reload",
+  "key.m4mod.mode": "Fire mode",
+  "key.m4mod.inspect": "Inspect weapon",
+  "hud.m4mod.reload": "Reloading…",
+  "hud.m4mod.auto": "AUTO",
+  "hud.m4mod.burst": "BURST",
+  "hud.m4mod.semi": "SEMI"
+}

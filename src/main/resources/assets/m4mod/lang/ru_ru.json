@@ -1,0 +1,14 @@
+{
+  "item.m4mod.m4a1": "M4A1",
+  "item.m4mod.ammo_556": "Патрон 5.56×45",
+  "itemGroup.m4mod": "Оружие M4A1",
+  "tooltip.m4mod.ammo": "Патроны: %s / %s",
+  "tooltip.m4mod.keys": "ЛКМ огонь, ПКМ прицел, R перезарядка, V режим, H осмотр",
+  "key.m4mod.reload": "Перезарядить",
+  "key.m4mod.mode": "Режим огня",
+  "key.m4mod.inspect": "Осмотреть оружие",
+  "hud.m4mod.reload": "Перезарядка…",
+  "hud.m4mod.auto": "АВТО",
+  "hud.m4mod.burst": "ОЧЕРЕДЬ",
+  "hud.m4mod.semi": "ОДИНОЧНЫЙ"
+}
